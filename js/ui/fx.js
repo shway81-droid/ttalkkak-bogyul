@@ -66,7 +66,7 @@ export function confetti(count = 90) {
 }
 
 /** 0 에서 n 까지 숫자가 세어 올라간다(끝나면 onDone) */
-export function countUp(el, n, { duration = 1400, onDone } = {}) {
+export function countUp(el, n, { duration = 1400, onDone, onStep } = {}) {
   if (reduced() || n <= 0) {
     el.textContent = String(n);
     onDone?.();
@@ -77,7 +77,9 @@ export function countUp(el, n, { duration = 1400, onDone } = {}) {
   const step = (now) => {
     const k = Math.min(1, (now - t0) / duration);
     const eased = 1 - (1 - k) ** 3;
-    el.textContent = String(Math.round(n * eased));
+    const v = String(Math.round(n * eased));
+    if (v !== el.textContent) onStep?.();
+    el.textContent = v;
     if (k < 1) raf = requestAnimationFrame(step);
     else onDone?.();
   };

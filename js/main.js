@@ -6,11 +6,12 @@ import { buildPlan } from './core/plan.js';
 import { makeRng } from './core/rng.js';
 import { renderStart } from './ui/start.js';
 import { runSession } from './ui/runner.js';
-import { createSfx } from './ui/sfx.js';
+import { createSfx, wireButtonSounds } from './ui/sfx.js';
 import { h, fill } from './ui/dom.js';
 
 const root = document.getElementById('app');
 const sfx = createSfx();
+wireButtonSounds(root, sfx);
 let sets = null;
 let dataReady = null;
 let starting = false;
@@ -38,6 +39,7 @@ async function onStart({ grade, flow, teams }) {
   }
   const seed = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
   const plan = buildPlan(set, data, makeRng(seed));
+  sfx.start();
   runSession(root, { plan, teamCount: teams, sfx, onExit: showStart });
 }
 

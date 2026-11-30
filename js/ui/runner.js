@@ -47,10 +47,16 @@ export function runSession(root, { plan, teamCount, sfx, onExit }) {
   // 별판 [+]·[−]도 모둠마다 막는다. 칩은 누를 때마다 새로 그려지므로 막기는 칩 밖에 둔다.
   const addStar = Array.from({ length: teamCount }, (_, t) => guard(() => {
     S.addStar(state, t);
+    sfx.star();
     starsChanged();
     bump(teamsEl.querySelector(`[data-team="${t}"]`));
   }));
-  const removeStar = Array.from({ length: teamCount }, (_, t) => guard(() => { S.removeStar(state, t); starsChanged(); }));
+  const removeStar = Array.from({ length: teamCount }, (_, t) => guard(() => {
+    const before = S.totalStars(state);
+    S.removeStar(state, t);
+    if (S.totalStars(state) < before) sfx.unstar();
+    starsChanged();
+  }));
 
   // ---- 위쪽 띠 --------------------------------------------------------------
   const pills = plan.steps.map((step, i) =>
@@ -178,6 +184,9 @@ export function runSession(root, { plan, teamCount, sfx, onExit }) {
     renderBoard();
     activity?.onStars?.();
     gained.forEach((t, k) => flyStar(stage, teamsEl.querySelector(`[data-team="${t}"]`) || totalEl, k * 70));
+    // 별이 칩에 닿을 때 '띵'(날아가는 데 750ms). 동작 줄이기면 바로.
+    const flight = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 750;
+    gained.forEach((_, k) => setTimeout(() => { if (!finished) sfx.star(); }, flight + k * 70));
     checkGoal();
   }
 
@@ -253,6 +262,7 @@ export function runSession(root, { plan, teamCount, sfx, onExit }) {
 
   function goTo(i) {
     if (i < 0 || i > lastIndex) return;
+    sfx.whoosh();
     destroyActivity();
     S.goToStep(state, i);
     overtimeNotified = false;
@@ -288,16 +298,22 @@ export function runSession(root, { plan, teamCount, sfx, onExit }) {
 
   function togglePause() {
     S.togglePause(state);
+    if (state.paused) sfx.pause();
+    else sfx.resume();
     renderStrip();
   }
 
   function toggleMute() {
     sfx.toggle();
+    if (!sfx.muted) sfx.tap();
     renderStrip();
   }
 
   function undo() {
-    if (S.undo(state)) starsChanged();
+    if (S.undo(state)) {
+      sfx.unstar();
+      starsChanged();
+    }
   }
 
   function toggleFullscreen() {
@@ -311,6 +327,7 @@ export function runSession(root, { plan, teamCount, sfx, onExit }) {
 
   function openModal({ label, q, sub, yes, no, onYes }) {
     if (modal) return;
+    sfx.pop();
     modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': label },
       h('div', { class: 'modal-box' },
         h('p', { class: 'modal-q' }, q),

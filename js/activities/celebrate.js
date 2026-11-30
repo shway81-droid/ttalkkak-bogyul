@@ -45,7 +45,15 @@ export function mount(el, ctx) {
   );
   update();
   // 0 부터 세어 올라가고, 다 세면 축하 소리와 꽃가루
+  let lastTick = 0;
   const stop = countUp(numEl, totalStars(ctx.state), {
+    // 숫자가 올라갈 때 또르륵(너무 촘촘하면 시끄러우니 60ms 에 한 번)
+    onStep: () => {
+      const now = performance.now();
+      if (now - lastTick < 60) return;
+      lastTick = now;
+      ctx.sfx.countTick?.();
+    },
     onDone: () => {
       counting = false;
       update();
